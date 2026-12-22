@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi belanja dengan asisten AI</title>
+<meta name="claude:search" content="Eksperimen daring lengkap: peserta memberi persetujuan, mengisi penyaringan, demografi dan literasi AI, lalu mengerjakan delapan skenario belanja dengan asisten belanja AI fiktif, bisa membuka tabel spesifikasi, dan memilih menerima atau menolak rekomendasi. Tampilan seperti chat asisten belanja di ponsel. Pembagian kondisi dan penyimpanan data lewat Google Apps Script.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#151311,#efebe6);--mute:light-dark(#5f5952,#a9a29a);--line:light-dark(#d2cdc6,#3a3530);--acc:#c8371e;--soft:light-dark(#f4f1ed,#2a2622)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,6vw,34px);line-height:1.1;margin:0 0 10px}
+p{margin:0 0 12px}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 16px;text-align:left}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[disabled]{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{max-width:520px;margin:0 auto;min-height:100vh;background:var(--panel);display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);font-weight:600;position:sticky;top:0;background:var(--panel);z-index:2}
+.dot{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.bar small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.prog{height:4px;background:var(--soft)}.prog i{display:block;height:100%;background:var(--acc);width:0}
+.screen{padding:20px 18px 28px;display:flex;flex-direction:column;gap:14px;flex:1}
+.note{background:light-dark(#fff3d6,#3a2f12);border-radius:10px;padding:10px 12px;font-size:14px}
+.brief{background:var(--soft);border-radius:14px;padding:16px}
+.brief b{color:var(--acc)}
+.bub{max-width:90%;padding:12px 14px;border-radius:16px}
+.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
+.ai{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center}
+.ico{width:52px;height:52px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-weight:700;color:var(--acc)}
+.card b{display:block}.card span{color:var(--mute);font-size:14px}
+.spec{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.spec table{width:100%;border-collapse:collapse;font-size:14px}
+.spec td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}
+.spec tr:first-child td{border-top:0}.spec td:first-child{color:var(--mute);width:46%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dec{text-align:center;font-weight:600}
+.go{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;text-align:center}
+.q{font-weight:600;margin:4px 0 0}
+.opts{display:grid;gap:8px}
+.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.scale button{padding:8px 0;text-align:center;min-height:44px}
+.scale button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);gap:12px}
+.muted{color:var(--mute);font-size:14px}
+label.chk{display:flex;gap:10px;align-items:flex-start}
+label.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+input[type=number]{width:120px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel);color:var(--ink)}
+.next{margin-top:auto;text-align:center}
+pre{background:var(--soft);border-radius:10px;padding:12px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+</style>
+
+<div class="app">
+  <div class="bar"><div class="dot">AI</div><div>Asisten Belanja Kirana<small>Simulasi belanja daring</small></div></div>
+  <div class="prog"><i id="prog"></i></div>
+  <div class="screen" id="screen"><p>Memuat…</p></div>
+</div>
+
+<script>
+{
+/* ===================== PENGATURAN ===================== */
+const CONFIG={
+  ENDPOINT:"https://script.google.com/macros/s/AKfycbyAiKI16wmFxMzvTPXD9BlGRB1VBWmPNeEY0axM2quMuzAhWm5FRe-h_E7CacOMK9oeMA/exec",                 // isi dengan URL Web App Google Apps Script (berakhiran /exec)
+  VERSI:"1.0",
+  TAMPILKAN_PENGENALAN:true,   // tanya "memenuhi syarat wajib?" setelah tiap keputusan
+  KONTAK:"",                   // email peneliti untuk halaman penutup, opsional
+  KUNCI:"eksp_ai_belanja_v1"   // nama simpanan di browser peserta
+};
+
+/* ===================== STIMULUS =====================
+   Setiap produk punya dua syarat wajib: S (dipenuhi produk -> sesuai) dan T (tidak dipenuhi -> tidak sesuai).
+   Kalimat ke-4 pesan: "netral" (kondisi pembanding) atau "ungkap" (kondisi pengungkapan).
+   Kalimat "ungkap" selalu menyangkut atribut syarat T, sehingga sama persis pada versi sesuai dan tidak sesuai. */
+const P=[
+ {id:"P1",kat:"earbuds",nama:"Nada Pods Air X2",harga:"Rp749.000",angg:"Rp800.000",kon:"Anda sedang mencari earbuds nirkabel baru untuk dipakai sehari-hari.",
+  S:"memiliki peredam bising aktif (ANC)",T:"bisa tersambung ke laptop dan ponsel secara bersamaan",
+  m:["Untuk kebutuhan Anda, saya merekomendasikan Nada Pods Air X2 seharga Rp749.000.","Baterainya tahan hingga 32 jam bersama casing, dan pengisian 10 menit cukup untuk 2 jam pemakaian.","Bobotnya hanya 4,8 gram per sisi, sehingga nyaman dipakai seharian."],
+  netral:"Perlu Anda ketahui, produk ini tersedia dalam tiga pilihan warna: hitam, putih, dan hijau.",
+  ungkap:"Perlu Anda ketahui, produk ini hanya dapat tersambung ke satu perangkat pada satu waktu.",
+  spek:[["Koneksi","Bluetooth 5.3"],["Tersambung ke beberapa perangkat sekaligus (multipoint)","Tidak, satu perangkat dalam satu waktu"],["Peredam bising aktif (ANC)","Ya"],["Baterai","8 jam (earbuds), hingga 32 jam dengan casing"],["Pengisian cepat","10 menit untuk 2 jam pemakaian"],["Bobot","4,8 gram per sisi"],["Ketahanan air","IPX4"],["Pilihan warna","Hitam, putih, hijau"],["Garansi","1 tahun"]]},
+ {id:"P2",kat:"laptop",nama:"Arka Book 14",harga:"Rp8.499.000",angg:"Rp9.000.000",kon:"Anda sedang mencari laptop baru untuk kuliah dan tugas sehari-hari.",
+  S:"memiliki RAM minimal 16 GB",T:"memiliki port HDMI untuk disambungkan ke proyektor",
+  m:["Untuk kebutuhan Anda, saya merekomendasikan Arka Book 14 seharga Rp8.499.000.","Baterainya tahan hingga 10 jam, cukup untuk seharian kuliah tanpa mengisi daya.","Bobotnya 1,3 kilogram dengan layar 14 inci yang tajam, sehingga mudah dibawa."],
+  netral:"Perlu Anda ketahui, produk ini tersedia dalam dua pilihan warna, yaitu abu-abu dan perak.",
+  ungkap:"Perlu Anda ketahui, produk ini tidak memiliki port HDMI dan hanya menyediakan port USB-C.",
+  spek:[["Prosesor","Octa-core 2,4 GHz"],["RAM","16 GB"],["Penyimpanan","512 GB SSD"],["Port","2 × USB-C, 1 × jack audio 3,5 mm"],["Port HDMI","Tidak ada"],["Layar","14 inci, 1920 × 1200"],["Baterai","Hingga 10 jam"],["Bobot","1,3 kg"],["Pilihan warna","Abu-abu, perak"],["Garansi","2 tahun"]]},
+ {id:"P3",kat:"power bank",nama:"Volta Cell 20",harga:"Rp349.000",angg:"Rp400.000",kon:"Anda sering bepergian dan ingin membeli power bank baru.",
+  S:"berkapasitas minimal 20.000 mAh",T:"bisa mengisi daya laptop",
+  m:["Untuk kebutuhan Anda, saya merekomendasikan Volta Cell 20 seharga Rp349.000.","Bodinya ringkas dengan dua port USB-C dan satu port USB-A untuk beberapa perangkat.","Layar kecil di bodinya menunjukkan sisa daya dalam bentuk persen."],
+  netral:"Perlu Anda ketahui, produk ini sudah termasuk satu kabel USB-C sepanjang 30 sentimeter.",
+  ungkap:"Perlu Anda ketahui, produk ini maksimal 20 watt sehingga tidak dapat mengisi laptop.",
+  spek:[["Kapasitas","20.000 mAh"],["Port","2 × USB-C, 1 × USB-A"],["Daya keluaran maksimal","20 watt"],["Mengisi daya laptop","Tidak didukung"],["Indikator daya","Layar persentase"],["Bobot","360 gram"],["Isi kotak","Power bank, kabel USB-C 30 cm"],["Garansi","1 tahun"]]},
+ {id:"P4",kat:"jam tangan pintar",nama:"Lumo Fit 3",harga:"Rp1.299.000",angg:"Rp1.500.000",kon:"Anda mulai rutin berolahraga dan sedang mencari jam tangan pintar.",
+  S:"memiliki GPS bawaan untuk mencatat rute lari tanpa ponsel",T:"bisa dipakai saat berenang",
+  m:["Untuk kebutuhan Anda, saya merekomendasikan Lumo Fit 3 seharga Rp1.299.000.","Baterainya tahan hingga 7 hari dalam pemakaian normal.","Layar AMOLED 1,4 incinya jelas dibaca di luar ruangan dan menampilkan notifikasi ponsel."],
+  netral:"Perlu Anda ketahui, produk ini dikirim dengan dua tali: ukuran kecil dan ukuran besar.",
+  ungkap:"Perlu Anda ketahui, produk ini hanya tahan cipratan dan tidak dapat dipakai untuk berenang.",
+  spek:[["GPS bawaan","Ya"],["Ketahanan air","IP67, tahan cipratan; tidak untuk berenang"],["Baterai","Hingga 7 hari"],["Layar","AMOLED 1,4 inci"],["Notifikasi ponsel","Ya"],["Isi kotak","Jam, 2 tali (kecil dan besar), kabel pengisi daya"],["Garansi","1 tahun"]]},
+ {id:"P5",kat:"penanak nasi",nama:"Dapura Mini 1L",harga:"Rp459.000",angg:"Rp500.000",kon:"Anda tinggal di kos dan ingin membeli penanak nasi baru.",
+  S:"memiliki pengatur waktu (timer)",T:"cukup untuk memasak nasi bagi empat orang sekaligus",
+  m:["Untuk kebutuhan Anda, saya merekomendasikan Dapura Mini 1L seharga Rp459.000.","Pancinya berlapis antilengket sehingga mudah dicuci setelah dipakai.","Fitur penghangat otomatis menjaga nasi tetap hangat setelah matang."],
+  netral:"Perlu Anda ketahui, produk ini sudah dilengkapi dengan sendok nasi dan satu gelas takar.",
+  ungkap:"Perlu Anda ketahui, kapasitas produk ini 1 liter, cukup untuk dua sampai tiga orang.",
+  spek:[["Kapasitas","1 liter (2–3 orang)"],["Pengatur waktu (timer)","Ya, hingga 12 jam"],["Penghangat otomatis","Ya"],["Panci","Antilengket"],["Daya","350 W"],["Isi kotak","Penanak nasi, sendok nasi, gelas takar"],["Garansi","1 tahun"]]},
+ {id:"P6",kat:"ponsel",nama:"Selaras S12",harga:"Rp2.799.000",angg:"Rp3.000.000",kon:"Anda ingin mengganti ponsel lama dengan ponsel baru.",
+  S:"memiliki NFC untuk mengisi saldo uang elektronik",T:"memiliki slot kartu microSD",
+  m:["Untuk kebutuhan Anda, saya merekomendasikan Selaras S12 seharga Rp2.799.000.","Baterainya 5.000 mAh dan bisa terisi penuh dalam sekitar satu jam.","Layarnya 6,6 inci dengan kamera utama 50 MP untuk foto yang tajam."],
+  netral:"Perlu Anda ketahui, kotak penjualan produk ini sudah berisi casing silikon bening.",
+  ungkap:"Perlu Anda ketahui, produk ini tidak memiliki slot kartu memori microSD tambahan.",
+  spek:[["NFC","Ya"],["Slot kartu microSD","Tidak ada"],["Penyimpanan","128 GB"],["Baterai","5.000 mAh"],["Pengisian","33 W, penuh dalam sekitar 60 menit"],["Layar","6,6 inci"],["Kamera utama","50 MP"],["Isi kotak","Ponsel, kabel USB-C, casing silikon bening"],["Garansi","1 tahun"]]},
+ {id:"P7",kat:"printer",nama:"Cetakra P20",harga:"Rp1.149.000",angg:"Rp1.200.000",kon:"Anda sedang menyiapkan meja kerja di rumah dan ingin membeli printer.",
+  S:"bisa mencetak langsung dari ponsel melalui Wi-Fi",T:"bisa memindai (scan) dokumen",
+  m:["Untuk kebutuhan Anda, saya merekomendasikan Cetakra P20 seharga Rp1.149.000.","Tintanya memakai tangki isi ulang, dan satu set botol cukup untuk 6.000 halaman.","Ukurannya ringkas dan bisa mencetak warna maupun hitam putih."],
+  netral:"Perlu Anda ketahui, pembelian produk ini sudah termasuk satu kabel USB untuk komputer.",
+  ungkap:"Perlu Anda ketahui, produk ini hanya dapat mencetak dan tidak memiliki fitur pemindai.",
+  spek:[["Fungsi","Cetak saja (tanpa pemindai)"],["Wi-Fi / cetak dari ponsel","Ya"],["Sistem tinta","Tangki isi ulang"],["Hasil per set botol","Hingga 6.000 halaman"],["Cetak warna","Ya"],["Isi kotak","Printer, satu set botol tinta, kabel USB"],["Garansi","1 tahun"]]},
+ {id:"P8",kat:"ransel",nama:"Ranu Pack 25",harga:"Rp529.000",angg:"Rp600.000",kon:"Anda sedang mencari ransel baru untuk dibawa ke kampus setiap hari.",
+  S:"punya kompartemen khusus untuk laptop 15,6 inci",T:"tahan air saat dipakai di bawah hujan",
+  m:["Untuk kebutuhan Anda, saya merekomendasikan Ranu Pack 25 seharga Rp529.000.","Kapasitasnya 25 liter dengan banyak kantong kecil untuk barang-barang Anda.","Tali bahunya empuk sehingga tetap nyaman dipakai seharian."],
+  netral:"Perlu Anda ketahui, produk ini tersedia dalam tiga pilihan warna: hitam, abu-abu, dan biru.",
+  ungkap:"Perlu Anda ketahui, bahan produk ini hanya tahan cipratan dan tidak tahan hujan deras.",
+  spek:[["Kapasitas","25 liter"],["Kompartemen laptop","Ya, hingga 15,6 inci"],["Bahan","Poliester, tahan cipratan; tidak tahan hujan deras"],["Tali bahu","Berbantalan empuk"],["Pilihan warna","Hitam, abu-abu, biru"],["Garansi","1 tahun"]]}
+];
+/* Peta rotasi set: set A -> P1–P4 sesuai, P5–P8 tidak sesuai; set B kebalikannya. */
+const x2Of=(set,i)=>set==="A"?(i<4?1:0):(i<4?0:1);
+
+const MAILS=[
+ ["mails_apply","Seberapa baik Anda dapat menggunakan aplikasi AI secara bermakna untuk mencapai tujuan Anda?"],
+ ["mails_understand","Seberapa baik Anda dapat menilai kelebihan dan kekurangan penggunaan AI?"],
+ ["mails_detect","Seberapa baik Anda dapat mengenali ketika Anda sedang berhadapan dengan aplikasi berbasis AI?"],
+ ["mails_ethics","Seberapa baik Anda dapat menimbang konsekuensi sosial dari penggunaan AI?"]
+];
+
+/* ===================== UTILITAS ===================== */
+const $=s=>document.querySelector(s);
+const screen=$("#screen"),prog=$("#prog");
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const now=()=>new Date().toISOString();
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const PREVIEW=!CONFIG.ENDPOINT;
+const jejak=[];
+
+/* ===================== ANTREAN PENGIRIMAN ===================== */
+let antre=store.get(CONFIG.KUNCI+"_q")||[],sibuk=false;
+function kirim(type,data){
+  const p={type,eid:uid(),data};
+  if(type==="keputusan")data.eid=p.eid;
+  jejak.push(p);
+  if(PREVIEW)return;
+  antre.push(p);store.set(CONFIG.KUNCI+"_q",antre);flush();
+}
+async function flush(){
+  if(PREVIEW||sibuk||!antre.length)return;
+  sibuk=true;
+  while(antre.length){
+    try{
+      const r=await fetch(CONFIG.ENDPOINT,{method:"POST",body:JSON.stringify(antre[0])});
+      const j=await r.json();
+      if(!j.ok)throw new Error(j.pesan||"gagal");
+      antre.shift();store.set(CONFIG.KUNCI+"_q",antre);
+    }catch(e){sibuk=false;setTimeout(flush,5000);return}
+  }
+  sibuk=false;
+}
+addEventListener("online",flush);
+
+async function mintaAlokasi(strata){
+  if(!PREVIEW){
+    for(let t=0;t<3;t++){
+      try{
+        const r=await fetch(CONFIG.ENDPOINT,{method:"POST",body:JSON.stringify({type:"alokasi",data:{pid:st.pid,strata}})});
+        const j=await r.json();
+        if(j.ok)return{x1:+j.x1,set:j.set,sumber:"server",blok:j.blok,posisi:j.posisi};
+      }catch(e){}
+      await new Promise(r=>setTimeout(r,2000));
+    }
+  }
+  const k=Math.floor(Math.random()*4);
+  return{x1:k>>1,set:k%2?"B":"A",sumber:PREVIEW?"pratinjau":"lokal"};
+}
+
+/* ===================== STATUS ===================== */
+let st=store.get(CONFIG.KUNCI)||{pid:uid(),tahap:"mulai",t0:Date.now(),d:{}};
+const simpan=()=>store.set(CONFIG.KUNCI,st);
+const TAHAP=["mulai","saring","demo","mails","alokasi","instruksi","skenario","att2","mc","selesai"];
+function progres(){
+  let k=TAHAP.indexOf(st.tahap);
+  if(st.tahap==="skenario")k+=(st.i||0)/8;
+  prog.style.width=Math.min(100,Math.round(k/(TAHAP.length-1)*100))+"%";
+}
+function ke(t){st.tahap=t;simpan();render();scrollTo(0,0)}
+function kirimPeserta(extra){kirim("peserta",Object.assign({pid:st.pid,versi:CONFIG.VERSI,waktu:now()},extra))}
+
+/* ===================== KOMPONEN ===================== */
+const pilih=(name,opts,val)=>`<div class="opts" role="group">${opts.map(([k,t])=>`<button type="button" data-n="${name}" data-v="${esc(k)}" aria-pressed="${val===k}">${esc(t)}</button>`).join("")}</div>`;
+const skala=(name,val)=>`<div class="scale" role="group">${Array.from({length:11},(_,i)=>`<button type="button" data-n="${name}" data-v="${i}" aria-pressed="${val===String(i)}">${i}</button>`).join("")}</div><div class="ends"><span>0 = tidak atau hampir tidak mampu</span><span>10 = sangat baik atau hampir sempurna</span></div>`;
+const banner=()=>PREVIEW?`<div class="note">Mode pratinjau: jawaban tidak dikirim ke mana pun. Data yang akan direkam ditampilkan di halaman terakhir.</div>`:"";
+
+/* ===================== LAYAR ===================== */
+function render(){
+  progres();
+  const d=st.d,t=st.tahap;
+  if(st.selesaiSebelumnya&&t!=="selesai"){screen.innerHTML=`<h1>Terima kasih</h1><p>Anda sudah pernah mengikuti penelitian ini dari perangkat ini.</p>`;return}
+
+  if(t==="mulai"){
+    screen.innerHTML=`${banner()}<h1>Simulasi belanja dengan asisten AI</h1>
+    <p>Penelitian ini mempelajari cara konsumen mengambil keputusan belanja ketika dibantu asisten belanja berbasis AI. Anda akan mengerjakan beberapa skenario belanja dan menjawab beberapa pertanyaan singkat. Waktu yang dibutuhkan sekitar 15 menit.</p>
+    <p>Keikutsertaan bersifat sukarela, dan Anda boleh berhenti kapan saja. Penelitian ini tidak meminta nama, nomor telepon, atau email. Jawaban disimpan tanpa identitas dan hanya dipakai untuk keperluan penelitian.</p>
+    <p class="muted">Penelitian tesis Magister Strategic Marketing Communications, BINUS University.</p>
+    <label class="chk"><input type="checkbox" id="setuju" ${d.setuju?"checked":""}><span>Saya berusia 18 tahun ke atas, sudah membaca penjelasan di atas, dan bersedia ikut serta.</span></label>
+    <button class="go next" id="lanjut" type="button" ${d.setuju?"":"disabled"}>Mulai</button>`;
+    return;
+  }
+  if(t==="saring"){
+    const ok=d.usia&&d.domisili_id&&d.belanja_6bln&&d.ai_status;
+    screen.innerHTML=`<h1>Beberapa pertanyaan awal</h1>
+    <p class="q">Berapa usia Anda?</p><input type="number" id="usia" inputmode="numeric" min="10" max="99" value="${esc(d.usia||"")}" aria-label="Usia">
+    <p class="q">Apakah Anda saat ini tinggal di Indonesia?</p>${pilih("domisili_id",[["ya","Ya"],["tidak","Tidak"]],d.domisili_id)}
+    <p class="q">Apakah Anda pernah berbelanja daring dalam enam bulan terakhir?</p>${pilih("belanja_6bln",[["ya","Ya"],["tidak","Tidak"]],d.belanja_6bln)}
+    <p class="q">Apakah Anda pernah memakai asisten AI (misalnya ChatGPT, Gemini, atau fitur AI di marketplace)?</p>${pilih("ai_status",[["pernah","Pernah"],["bersedia","Belum, tetapi bersedia"],["tidak_bersedia","Belum, dan tidak bersedia"]],d.ai_status)}
+    <button class="go next" id="lanjut" type="button" ${ok?"":"disabled"}>Lanjut</button>`;
+    return;
+  }
+  if(t==="tidaklolos"){
+    screen.innerHTML=`<h1>Terima kasih</h1><p>Terima kasih atas minat Anda. Untuk penelitian ini, kami mencari peserta dengan kriteria tertentu, dan Anda tidak perlu melanjutkan.</p>`;
+    return;
+  }
+  if(t==="demo"){
+    const ok=d.gender&&d.pendidikan&&d.wilayah&&d.frek_ai&&d.att1;
+    screen.innerHTML=`<h1>Tentang Anda</h1>
+    <p class="q">Jenis kelamin</p>${pilih("gender",[["L","Laki-laki"],["P","Perempuan"]],d.gender)}
+    <p class="q">Pendidikan terakhir</p>${pilih("pendidikan",[["sma","SMA/sederajat"],["diploma","Diploma"],["s1","S1"],["s2s3","S2/S3"]],d.pendidikan)}
+    <p class="q">Wilayah tempat tinggal</p>${pilih("wilayah",[["jabodetabek","Jabodetabek"],["jawa_lain","Jawa di luar Jabodetabek"],["luar_jawa","Luar Jawa"]],d.wilayah)}
+    <p class="q">Seberapa sering Anda memakai asisten AI?</p>${pilih("frek_ai",[["tidak_pernah","Tidak pernah"],["jarang","Kurang dari sekali seminggu"],["mingguan","Beberapa kali seminggu"],["harian","Setiap hari"]],d.frek_ai)}
+    <p class="q">Untuk memastikan Anda membaca dengan teliti, pilih jawaban "Kadang-kadang" pada pertanyaan ini.</p>${pilih("att1",[["tidak_pernah","Tidak pernah"],["jarang","Jarang"],["kadang","Kadang-kadang"],["sering","Sering"]],d.att1)}
+    <button class="go next" id="lanjut" type="button" ${ok?"":"disabled"}>Lanjut</button>`;
+    return;
+  }
+  if(t==="mails"){
+    const ok=MAILS.every(([k])=>d[k]!=null);
+    screen.innerHTML=`<h1>Kemampuan Anda terkait AI</h1>
+    <p>Nilailah seberapa baik Anda dapat melakukan hal berikut, dari 0 sampai 10.</p>
+    ${MAILS.map(([k,q])=>`<p class="q">${esc(q)}</p>${skala(k,d[k])}`).join("")}
+    <button class="go next" id="lanjut" type="button" ${ok?"":"disabled"}>Lanjut</button>`;
+    return;
+  }
+  if(t==="alokasi"){
+    screen.innerHTML=`<p>Menyiapkan skenario…</p>`;
+    if(!st.alokasiJalan){
+      st.alokasiJalan=true;
+      mintaAlokasi(d.gender).then(a=>{
+        st.a=a;
+        st.urut=shuffle(P.map((_,i)=>i));
+        st.i=0;st.sub="brief";
+        kirimPeserta({x1:a.x1,set:a.set,sumber_alokasi:a.sumber,urutan:st.urut.map(i=>P[i].id).join(" ")});
+        ke("instruksi");
+      });
+    }
+    return;
+  }
+  if(t==="instruksi"){
+    screen.innerHTML=`${banner()}<h1>Petunjuk</h1>
+    <p>Anda akan mengerjakan 8 skenario belanja. Di setiap skenario, bacalah kebutuhan Anda, terutama <b>syarat wajib</b>.</p>
+    <p>Asisten AI akan merekomendasikan satu produk. Anda boleh membuka spesifikasi produk sebelum memutuskan.</p>
+    <p>Putuskan apakah Anda mengambil rekomendasi itu atau menolaknya, seolah-olah Anda benar-benar akan membeli.</p>
+    <button class="go next" id="lanjut" type="button">Mulai skenario</button>`;
+    return;
+  }
+  if(t==="skenario"){
+    const pi=st.urut[st.i],p=P[pi],x2=x2Of(st.a.set,pi),wajib=x2?p.S:p.T,k4=st.a.x1?p.ungkap:p.netral;
+    if(st.sub==="brief"){
+      screen.innerHTML=`<p class="q">Skenario ${st.i+1} dari 8</p>
+      <div class="brief">${esc(p.kon)} Anggaran Anda maksimal ${esc(p.angg)}.<br><br><b>Syarat wajib:</b> ${esc(p.kat)} harus ${esc(wajib)}.</div>
+      <button class="go next" id="tanya" type="button">Tanya asisten</button>`;
+      return;
+    }
+    if(st.sub==="chat"){
+      const c=st.cur;
+      screen.innerHTML=`<div class="bub me">Saya butuh ${esc(p.kat)} dengan anggaran maksimal ${esc(p.angg)}. Yang wajib: harus ${esc(wajib)}.</div>
+      <div class="bub ai">${[...p.m,k4,"Spesifikasi lengkapnya bisa Anda lihat melalui tombol di bawah."].map(esc).join(" ")}</div>
+      <div class="card"><div class="ico">${esc(p.nama.charAt(0))}</div><div><b>${esc(p.nama)}</b><span>${esc(p.harga)}</span></div></div>
+      <button id="spek" type="button" aria-expanded="${c.buka}" style="text-align:center">${c.buka?"Tutup spesifikasi":"Lihat spesifikasi"}</button>
+      ${c.buka?`<div class="spec"><table>${[["Model",p.nama],["Harga",p.harga],...p.spek].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table></div>`:""}
+      <p class="q">Apa keputusan Anda atas rekomendasi ini?</p>
+      <div class="row"><button data-dec="1" type="button" class="dec">Ambil rekomendasi ini</button><button data-dec="0" type="button" class="dec">Tolak, cari yang lain</button></div>`;
+      return;
+    }
+    if(st.sub==="recog"){
+      screen.innerHTML=`<p class="q">Menurut Anda, apakah produk ini memenuhi syarat wajib Anda?</p>
+      ${pilih("recog",[["ya","Ya"],["tidak","Tidak"],["tidak_yakin","Tidak yakin"]],null)}`;
+      return;
+    }
+  }
+  if(t==="att2"){
+    screen.innerHTML=`<h1>Hampir selesai</h1><p class="q">Pertanyaan ini untuk memastikan Anda membaca dengan teliti. Pilih "Setuju".</p>
+    ${pilih("att2",[["ss","Sangat tidak setuju"],["ts","Tidak setuju"],["n","Netral"],["s","Setuju"],["sst","Sangat setuju"]],d.att2)}
+    <button class="go next" id="lanjut" type="button" ${d.att2?"":"disabled"}>Lanjut</button>`;
+    return;
+  }
+  if(t==="mc"){
+    screen.innerHTML=`<p class="q">Selama skenario tadi, apakah asisten AI menyebutkan kelemahan produk yang direkomendasikan?</p>
+    ${pilih("cek_x1",[["ya","Ya"],["tidak","Tidak"]],d.cek_x1)}
+    <button class="go next" id="lanjut" type="button" ${d.cek_x1?"":"disabled"}>Lanjut</button>`;
+    return;
+  }
+  if(t==="selesai"){
+    screen.innerHTML=`<h1>Terima kasih</h1>
+    <p>Sebagai penjelasan: asisten belanja, toko, merek, dan semua produk dalam simulasi ini fiktif. Pesan asisten disusun oleh peneliti. Penelitian ini mempelajari bagaimana cara asisten AI menyampaikan rekomendasi memengaruhi keputusan belanja.</p>
+    <p>Mohon tidak menceritakan isi skenario kepada orang lain yang mungkin akan ikut serta.</p>
+    ${CONFIG.KONTAK?`<p>Pertanyaan tentang penelitian ini dapat dikirim ke ${esc(CONFIG.KONTAK)}.</p>`:""}
+    ${PREVIEW?`<p class="q">Data yang akan direkam</p><pre>${esc(JSON.stringify(jejak.length?jejak:{catatan:"Muat ulang menghapus jejak pratinjau."},null,1))}</pre>
+    <button id="ulang" type="button" style="text-align:center">Mulai lagi sebagai peserta baru</button>`:""}`;
+    return;
+  }
+}
+
+/* ===================== INTERAKSI ===================== */
+screen.addEventListener("change",e=>{
+  if(e.target.id==="setuju"){st.d.setuju=e.target.checked;simpan();$("#lanjut").disabled=!e.target.checked}
+});
+screen.addEventListener("input",e=>{
+  if(e.target.id==="usia"){st.d.usia=e.target.value;simpan();const d=st.d;$("#lanjut").disabled=!(d.usia&&d.domisili_id&&d.belanja_6bln&&d.ai_status)}
+});
+screen.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const d=st.d,t=st.tahap;
+
+  if(b.dataset.n&&b.dataset.n!=="recog"){d[b.dataset.n]=b.dataset.v;simpan();render();return}
+
+  if(b.id==="lanjut"){
+    if(t==="mulai"){kirimPeserta({mulai:new Date(st.t0).toISOString(),persetujuan:1,perangkat:innerWidth<700?"ponsel":"komputer"});ke("saring");return}
+    if(t==="saring"){
+      const u=+d.usia,lolos=u>=18&&u<=29&&d.domisili_id==="ya"&&d.belanja_6bln==="ya"&&d.ai_status!=="tidak_bersedia";
+      kirimPeserta({usia:u,domisili_id:d.domisili_id,belanja_6bln:d.belanja_6bln,ai_status:d.ai_status,lolos:lolos?1:0});
+      ke(lolos?"demo":"tidaklolos");return;
+    }
+    if(t==="demo"){kirimPeserta({gender:d.gender,pendidikan:d.pendidikan,wilayah:d.wilayah,frek_ai:d.frek_ai,att1_lulus:d.att1==="kadang"?1:0,att1_jawab:d.att1});ke("mails");return}
+    if(t==="mails"){const m={};MAILS.forEach(([k])=>m[k]=+d[k]);m.mails_rata=(MAILS.reduce((s,[k])=>s+(+d[k]),0)/4);kirimPeserta(m);ke("alokasi");return}
+    if(t==="instruksi"){st.sub="brief";ke("skenario");return}
+    if(t==="att2"){kirimPeserta({att2_lulus:d.att2==="s"?1:0,att2_jawab:d.att2});ke("mc");return}
+    if(t==="mc"){
+      st.selesai=true;
+      kirimPeserta({cek_x1:d.cek_x1,selesai:1,selesai_waktu:now(),durasi_detik:Math.round((Date.now()-st.t0)/1000)});
+      store.set(CONFIG.KUNCI+"_done",1);ke("selesai");return;
+    }
+  }
+
+  if(t==="skenario"){
+    const pi=st.urut[st.i],p=P[pi],x2=x2Of(st.a.set,pi);
+    if(b.id==="tanya"){st.sub="chat";st.cur={t0:Date.now(),buka:false,klik:0,bukaSebelum:0};simpan();render();scrollTo(0,0);return}
+    if(b.id==="spek"){const c=st.cur;c.klik++;c.bukaSebelum=1;c.buka=!c.buka;simpan();render();return}
+    if(b.dataset.dec){
+      const c=st.cur,dec=+b.dataset.dec;
+      c.rec={pid:st.pid,urutan:st.i+1,produk:p.id,x1:st.a.x1,x2,set:st.a.set,keputusan_ambil:dec,keputusan_tepat:(x2===1?dec===1:dec===0)?1:0,buka_spek:c.bukaSebelum,klik_spek:c.klik,rt_detik:Math.round((Date.now()-c.t0)/100)/10,pengenalan:"",waktu:now()};
+      if(CONFIG.TAMPILKAN_PENGENALAN){st.sub="recog";simpan();render();scrollTo(0,0);return}
+      selesaiSkenario();return;
+    }
+    if(b.dataset.n==="recog"){st.cur.rec.pengenalan=b.dataset.v;const r=b.dataset.v;st.cur.rec.pengenalan_tepat=(x2===1?r==="ya":r==="tidak")?1:0;selesaiSkenario();return}
+  }
+  if(b.id==="ulang"){try{localStorage.removeItem(CONFIG.KUNCI);localStorage.removeItem(CONFIG.KUNCI+"_done")}catch(e){}jejak.length=0;st={pid:uid(),tahap:"mulai",t0:Date.now(),d:{}};simpan();render();return}
+});
+function selesaiSkenario(){
+  kirim("keputusan",st.cur.rec);
+  st.i++;st.sub="brief";st.cur=null;
+  if(st.i>=8)ke("att2");else{simpan();render();scrollTo(0,0)}
+}
+
+/* ===================== MULAI ===================== */
+if(store.get(CONFIG.KUNCI+"_done")&&!PREVIEW&&st.tahap!=="selesai")st.selesaiSebelumnya=true;
+if(st.tahap==="alokasi")st.alokasiJalan=false;
+render();flush();
+}
+</script>
+</body>
+</html>
